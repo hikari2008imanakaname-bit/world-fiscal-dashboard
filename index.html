@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界財政早見表 — G7＋中・露・印</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --line:#30363d;
+    --txt:#e6edf3; --muted:#8b949e; --accent:#58a6ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;
+    background:var(--bg);color:var(--txt);line-height:1.6}
+  header{padding:24px 20px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{margin:0;font-size:22px}
+  header p{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+  .tab{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+    color:var(--txt);cursor:pointer;font-size:14px;transition:.15s}
+  .tab:hover{border-color:var(--accent)}
+  .tab.active{background:var(--accent);color:#04101f;border-color:var(--accent);font-weight:600}
+  .metric-desc{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:18px}
+  .chart-box{position:relative;height:440px}
+  .countries{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
+  .cbtn{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);
+    border-radius:20px;background:var(--panel2);cursor:pointer;font-size:12.5px;user-select:none}
+  .cbtn .dot{width:10px;height:10px;border-radius:50%}
+  .cbtn.off{opacity:.35}
+  .cbtn .quick{margin-left:auto}
+  .ctrl{display:flex;gap:8px;margin:10px 0}
+  .ctrl button{font-size:12px;padding:4px 10px;background:var(--panel2);border:1px solid var(--line);
+    color:var(--muted);border-radius:6px;cursor:pointer}
+  #ccyToggle button{margin-left:4px}
+  #ccyToggle button.act{background:var(--accent);color:#04101f;border-color:var(--accent);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}
+  tbody tr:hover{background:var(--panel2)}
+  .tbl-scroll{overflow-x:auto}
+  .flag{margin-right:6px}
+  h2.sec{font-size:17px;margin:28px 0 12px;border-left:4px solid var(--accent);padding-left:10px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card h3{margin:0 0 4px;font-size:15px}
+  .card .tag{font-size:11px;color:var(--muted);margin-bottom:8px}
+  .card p{margin:0;font-size:13px;color:#cdd9e5}
+  .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:12px;margin:2px 4px 2px 0}
+  .b-up{background:#1f6f3f33;color:#5cd98a;border:1px solid #2ea04355}
+  .b-flat{background:#9e8b1f22;color:#e3c84e;border:1px solid #b8a32e55}
+  .b-down{background:#7a1f2222;color:#f08a8a;border:1px solid #c9404055}
+  footer{color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:16px;margin-top:34px}
+  footer a{color:var(--accent)}
+  .note{background:#1c2230;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:12.5px;color:var(--muted);margin-bottom:16px}
+  @media (max-width:600px){
+    header{padding:16px 14px 10px}
+    header h1{font-size:18px}
+    .wrap{padding:12px 10px 48px}
+    .chart-box{height:320px}
+    .tab{padding:8px 12px;font-size:13px}
+    .cards{grid-template-columns:1fr}
+    th,td{padding:6px 6px;font-size:12px}
+    h2.sec{font-size:15px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌐 世界財政早見表 — G7＋中国・ロシア・インド</h1>
+  <p>過去10年（2015→2025）の主要マクロ・財政指標をひと目で比較 ／ 最終更新: 2026-06-29</p>
+</header>
+
+<div class="wrap">
+
+  <div class="note">
+    指標タブを切り替え、下のボタンで表示する国を絞り込めます。グラフにカーソルを合わせると各年の数値が出ます。
+    数値はIMF世界経済見通し(WEO)・世界銀行ベースの概数で、国債金利は2026年6月時点の市場値を反映。出典は最下部参照。
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <p class="metric-desc" id="metricDesc"></p>
+
+  <div class="panel">
+    <div class="chart-box"><canvas id="chart"></canvas></div>
+    <div class="ctrl">
+      <button id="allOn">全選択</button>
+      <button id="allOff">全解除</button>
+      <button id="g7Only">G7のみ</button>
+      <button id="bricsOnly">中露印のみ</button>
+      <span id="ccyToggle" style="margin-left:auto;display:none">
+        <button id="ccyJpy">円</button><button id="ccyUsd">米ドル</button>
+      </span>
+    </div>
+    <div class="countries" id="legend"></div>
+  </div>
+
+  <h2 class="sec">📋 直近データ一覧（クリックで指標切替に連動）</h2>
+  <div class="panel tbl-scroll">
+    <table id="dataTable"></table>
+  </div>
+
+  <h2 class="sec">📅 主要経済指標 早見表（直近・前年同月比）</h2>
+  <div class="note">
+    CPI（消費者物価）は2026年5月の前年同月比。PPI（生産者物価）・政策金利・失業率は直近公表値、GDP成長率はIMFの2026年見通し。
+    一部の値は概算です。物価の色: <span style="color:#f08a8a">高(4%≤)</span> /
+    <span style="color:#e3c84e">やや高(2.5–4%)</span> / <span style="color:#5cd98a">落ち着き(&lt;2.5%)</span>。
+  </div>
+  <div class="panel tbl-scroll"><table id="indTable"></table></div>
+
+  <h2 class="sec">🇺🇸 米国 主要指標 発表（最新公表値）</h2>
+  <div class="note">
+    米国で毎月発表される注目指標の直近値と前回・前年比較。ISM PMI・コアPCE・ミシガン大消費者信頼感・JOLTSは米国固有の指標です。一部は概算（※）。
+  </div>
+  <div class="panel tbl-scroll"><table id="usTable"></table></div>
+
+  <h2 class="sec">📊 米国 注目6指標 — 直近12ヶ月の推移と名称解説</h2>
+  <div class="note">
+    2025年6月〜2026年5月の月次推移（すべて線グラフ）。CPI・PCE・小売売上高は「前年同月比(%)」、ISMは指数水準（50＝拡大/縮小の分岐）、雇用統計はNFP（非農業部門雇用者数）の増減、政策金利は誘導目標レンジの中央値。一部の月は概算値です。
+  </div>
+  <div class="cards" id="us6m"></div>
+
+  <h2 class="sec">💱 主要通貨 — 過去30年の推移と直近スポット</h2>
+  <div class="note">
+    1996〜2026年の年平均（概算）に直近スポット（2026/6）を加えた長期推移。スケールが異なるため通貨ごとに表示。
+    EUR系（EUR/USD・EUR/JPY）は1999年のユーロ導入以降、USD/CNHは2010年以前はオンショア人民元(CNY)で代用しています。
+  </div>
+  <div class="cards" id="fx"></div>
+
+  <h2 class="sec">📉 投機筋の円ショート（CFTC建玉・円換算）— 直近6ヶ月</h2>
+  <div class="note">
+    CME日本円先物のCFTC建玉（非商業＝投機筋・ヘッジファンド等）の差し引きポジションを円換算したもの。
+    <b style="color:#f08a8a">マイナス＝円売り（ショート）超</b>、<b style="color:#5cd98a">プラス＝円買い（ロング）超</b>。
+    1枚＝1,250万円で換算した月末値の概算です。
+  </div>
+  <div class="panel">
+    <div style="position:relative;height:340px"><canvas id="jpyShort"></canvas></div>
+    <p class="metric-desc" id="jpyShortNote" style="margin-top:10px"></p>
+  </div>
+
+  <h2 class="sec">🔮 今後の各国見通し</h2>
+  <div class="cards" id="outlook"></div>
+
+  <footer>
+    <strong>出典・注記</strong><br>
+    GDP（名目USD）・一般政府総債務（対GDP比）・一般政府総支出（対GDP比）・人口: IMF World Economic Outlook (2025/26) および World Bank。<br>
+    10年国債利回り: 各国財務省・中央銀行および市場データ（2026年6月時点の概算）。<br>
+    GDPの円換算は 1ドル＝161.75円（2026年6月の概算レート）で全年を一律換算。為替変動の影響は含みません。<br>
+    数値は早見比較用に丸めた概数です。厳密な分析には一次資料をご確認ください。
+    主要出典:
+    <a href="https://www.imf.org/en/publications/weo" target="_blank">IMF WEO</a>,
+    <a href="https://data.worldbank.org/" target="_blank">World Bank</a>,
+    <a href="https://tradingeconomics.com/bonds" target="_blank">Trading Economics (Bonds)</a>。
+  </footer>
+</div>
+
+<script>
+const YEARS = [2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025];
+const JPY_RATE = 161.75;          // USD/JPY 2026-06 概算
+let ccy = "jpy";                  // 金額系指標の表示通貨（jpy / usd）
+const MONEY = ["gdp","exp","debt"]; // 金額換算する指標
+
+const COUNTRIES = [
+  {id:"US", name:"アメリカ", flag:"🇺🇸", color:"#4e79ff"},
+  {id:"CN", name:"中国",     flag:"🇨🇳", color:"#e0334b"},
+  {id:"JP", name:"日本",     flag:"🇯🇵", color:"#f2c200"},
+  {id:"DE", name:"ドイツ",   flag:"🇩🇪", color:"#9b59b6"},
+  {id:"GB", name:"イギリス", flag:"🇬🇧", color:"#1abc9c"},
+  {id:"FR", name:"フランス", flag:"🇫🇷", color:"#3498db"},
+  {id:"IT", name:"イタリア", flag:"🇮🇹", color:"#2ecc71"},
+  {id:"CA", name:"カナダ",   flag:"🇨🇦", color:"#e67e22"},
+  {id:"RU", name:"ロシア",   flag:"🇷🇺", color:"#95a5a6"},
+  {id:"IN", name:"インド",   flag:"🇮🇳", color:"#ff7eb6"},
+];
+const G7 = ["US","JP","DE","GB","FR","IT","CA"];
+
+// ---- データ（2015→2025）----
+const DATA = {
+  gdp:{ // 名目GDP（兆USD）
+    US:[18.21,18.70,19.48,20.53,21.38,21.32,23.68,26.01,27.72,29.18,30.51],
+    CN:[11.06,11.23,12.31,13.89,14.28,14.69,17.82,17.88,17.79,18.74,19.53],
+    JP:[4.44,5.00,4.93,5.04,5.12,5.06,5.03,4.26,4.21,4.03,4.19],
+    DE:[3.36,3.47,3.69,3.97,3.89,3.94,4.28,4.16,4.53,4.66,4.85],
+    GB:[2.93,2.69,2.68,2.87,2.85,2.70,3.14,3.09,3.38,3.59,3.84],
+    FR:[2.44,2.47,2.59,2.79,2.73,2.65,2.96,2.78,3.03,3.17,3.35],
+    IT:[1.83,1.88,1.96,2.09,2.01,1.90,2.16,2.05,2.30,2.38,2.52],
+    CA:[1.56,1.53,1.65,1.72,1.74,1.65,2.01,2.16,2.14,2.21,2.33],
+    RU:[1.36,1.28,1.57,1.66,1.69,1.49,1.84,2.27,2.02,2.18,2.20],
+    IN:[2.10,2.29,2.65,2.70,2.84,2.67,3.17,3.35,3.57,3.91,4.27],
+  },
+  debt:{ // 一般政府総債務（対GDP%）
+    US:[104,106,106,107,108,132,126,121,122,123,125],
+    CN:[41,48,52,54,57,70,72,77,84,88,93],
+    JP:[228,232,231,232,236,258,253,257,249,237,232],
+    DE:[72,69,65,62,59,68,69,66,63,62,63],
+    GB:[87,87,87,86,85,106,105,100,100,101,103],
+    FR:[95,98,98,98,97,115,113,111,110,112,116],
+    IT:[135,135,134,134,134,155,147,140,135,135,137],
+    CA:[91,92,90,89,87,118,113,107,105,106,107],
+    RU:[16,15,15,14,14,19,16,19,20,20,21],
+    IN:[69,68,69,70,75,88,84,81,81,82,82],
+  },
+  exp:{ // 一般政府総支出（対GDP%）
+    US:[37,37,38,38,38,46,44,38,38,37,37],
+    CN:[33,33,33,33,34,37,36,35,34,34,34],
+    JP:[38,38,38,38,39,47,44,43,41,42,42],
+    DE:[44,44,44,44,45,51,51,49,49,49,49],
+    GB:[41,40,40,40,40,52,45,45,44,45,45],
+    FR:[57,57,56,56,55,62,59,58,57,57,57],
+    IT:[50,49,49,48,48,57,56,56,52,51,51],
+    CA:[40,40,40,40,41,53,45,42,43,44,44],
+    RU:[36,36,35,34,34,40,36,37,38,38,37],
+    IN:[27,28,28,28,28,30,29,29,29,29,29],
+  },
+  pop:{ // 人口（百万人）
+    US:[320.7,323.1,325.1,326.8,328.3,331.5,332.0,333.3,334.9,340.1,342.0],
+    CN:[1397,1403,1410,1417,1421,1424,1426,1425,1410,1408,1408],
+    JP:[127.1,126.9,126.8,126.4,126.2,126.1,125.5,124.9,124.4,123.8,123.4],
+    DE:[81.7,82.3,82.7,83.0,83.1,83.2,83.2,83.8,84.5,84.6,84.5],
+    GB:[65.1,65.6,66.0,66.4,66.8,67.1,67.0,67.6,68.3,69.0,69.4],
+    FR:[64.5,64.7,64.9,65.1,65.3,65.5,65.6,65.7,66.0,66.3,66.5],
+    IT:[60.7,60.6,60.5,60.4,59.8,59.4,59.1,59.0,58.9,58.9,58.9],
+    CA:[35.7,36.1,36.5,37.0,37.6,38.0,38.2,38.9,40.1,41.0,41.5],
+    RU:[144.1,144.3,144.5,144.5,144.4,144.1,143.4,143.2,143.4,143.8,143.8],
+    IN:[1310,1325,1339,1353,1366,1380,1394,1417,1429,1441,1464],
+  },
+  // 10年国債利回り（2026年6月時点の単一スナップショット, %）
+  yield:{
+    US:4.37, CN:1.73, JP:2.60, DE:2.92, GB:4.74,
+    FR:3.66, IT:3.59, CA:3.39, RU:16.0, IN:6.77,
+  },
+  // 米国債の保有額（2026年2月 TICデータ, 兆USD）。USは発行国のためnull
+  ustsy:{
+    US:null, JP:1.24, GB:0.897, CN:0.70, CA:0.446,
+    FR:0.395, IN:0.191, DE:0.10, IT:0.045, RU:0.00,
+  },
+};
+
+const METRICS = {
+  gdp:  {label:"GDP（名目）", unit:"兆USD", fmt:fmtMoney,
+         desc:"名目GDP。既定は円換算（1ドル≈161.75円, 2026年6月）。右上で米ドル表示に切替可。米国は約30兆ドル超、日本は円安で目減り。"},
+  exp:  {label:"財政支出", unit:"兆USD", fmt:fmtMoney, pct:"exp",
+         desc:"一般政府の総支出の実額（対GDP%×GDPで算出、既定は円換算）。フランスは支出比率が高く、米中は規模が大きい。グラフ上で対GDP%も表示。"},
+  debt: {label:"国債残高", unit:"兆USD", fmt:fmtMoney, pct:"debt",
+         desc:"一般政府の総債務残高の実額（対GDP%×GDPで算出、既定は円換算）。米国が規模最大、日本は対GDP比で突出。グラフ上で対GDP%も表示。"},
+  ustsy:{label:"米国債 保有額", unit:"兆USD", fmt:fmtMoney, snapshot:true, src:"ustsy", money:true,
+         desc:"各国が保有する米国債の残高（2026年2月の米財務省TICデータ、既定は円換算）。日本が世界最大の保有国、次いで英・中。ロシアは制裁でほぼゼロ。米国は発行国のため対象外。"},
+  yield:{label:"国債金利", unit:"%(10年)", fmt:v=>v.toFixed(2)+"%", snapshot:true, src:"yield",
+         desc:"10年国債の利回り（2026年6月時点）。ロシアは制裁下で突出、中国・日本は低位、米英印が高め。"},
+  pop:  {label:"人口", unit:"人", fmt:v=>Math.round(v*1e6).toLocaleString()+"人",
+         desc:"総人口。インドが中国を抜き世界一に。日本・イタリア・ロシアは減少、米・加・印・英は増加傾向。"},
+};
+
+const OUTLOOK = {
+  US:{tag:"世界最大の経済・基축통화国", badges:[["b-up","成長 堅調"],["b-down","財政 悪化"]],
+      text:"AI・エネルギーを軸に先進国で最も底堅い成長。一方で財政赤字と債務（対GDP約125%）が拡大し、高い長期金利と利払い負担が中期の重し。ドル基軸は当面維持。"},
+  CN:{tag:"成長減速＋不動産・債務調整", badges:[["b-flat","成長 鈍化"],["b-up","政府債務 増"]],
+      text:"不動産不況と人口減で高度成長は終了、潜在成長は4%前後へ。地方政府の隠れ債務処理が課題。内需・先端製造・EV/AIへ構造転換中。"},
+  JP:{tag:"金利正常化と巨額債務", badges:[["b-flat","低成長"],["b-down","債務 最大級"]],
+      text:"デフレ脱却で日銀が緩やかに利上げ、長期金利は2%台へ上昇。債務残高は対GDP約230%と世界最悪水準で、利払い増が最大のリスク。人口減も継続。"},
+  DE:{tag:"製造業の構造転換", badges:[["b-flat","成長 弱含み"],["b-up","財政 余力"]],
+      text:"エネルギー高と中国依存からの転換に苦戦し停滞気味だが、債務は対GDP約63%とG7で最も健全。国防・インフラ向け財政出動の余地が大きい。"},
+  GB:{tag:"低成長と財政再建", badges:[["b-flat","低成長"],["b-down","高金利"]],
+      text:"ブレグジット後の生産性低迷と高い借入コスト。財政規律の回復が政策の焦点。サービス・金融が強みだが投資不足が中期の課題。"},
+  FR:{tag:"高福祉・高支出構造", badges:[["b-down","財政赤字"],["b-up","支出 最大"]],
+      text:"政府支出が対GDP57%前後と先進国最大。年金改革など歳出削減は政治的に難航し、債務は対GDP116%へ上昇。格下げ圧力に直面。"},
+  IT:{tag:"高債務・低成長の常態", badges:[["b-down","高債務"],["b-flat","低成長"]],
+      text:"債務残高は対GDP約137%。EU基金を活用した投資が下支えだが、低い潜在成長と人口減で持続可能性が継続課題。"},
+  CA:{tag:"資源・移民主導の成長", badges:[["b-up","人口 増"],["b-flat","住宅 過熱"]],
+      text:"積極的な移民政策で人口が急増し内需を下支え。資源輸出に強み。住宅高騰と家計債務、対米依存が主なリスク。"},
+  RU:{tag:"戦時経済・制裁下", badges:[["b-down","制裁・高金利"],["b-up","低債務"]],
+      text:"政府債務は対GDP約21%と低いが、制裁とインフレで政策金利・国債利回りが16%前後に高止まり。軍事支出依存の歪んだ成長で中長期は不透明。"},
+  IN:{tag:"世界最速級の成長", badges:[["b-up","高成長"],["b-up","人口 世界一"]],
+      text:"6%超の成長を維持し、2027年前後に世界3位の経済規模へ。人口ボーナスとデジタル化が追い風。インフラ・雇用・財政赤字が引き続き課題。"},
+};
+
+// ---- 主要経済指標（直近）----
+// cpi/ppi: 前年同月比%（2026年5月）, rate: 政策金利%, unemp: 失業率%, gdp: 2026年成長率見通し%
+const INDICATORS = {
+  US:{cpi:4.2, ppi:6.5, rate:4.25, unemp:4.5, gdp:2.3},
+  CN:{cpi:1.2, ppi:2.8, rate:3.00, unemp:5.1, gdp:4.2},
+  JP:{cpi:1.5, ppi:3.5, rate:0.75, unemp:2.5, gdp:0.6},
+  DE:{cpi:2.7, ppi:2.0, rate:2.00, unemp:3.7, gdp:0.8},
+  GB:{cpi:2.8, ppi:2.5, rate:4.00, unemp:5.0, gdp:0.8},
+  FR:{cpi:2.8, ppi:1.5, rate:2.00, unemp:7.5, gdp:0.9},
+  IT:{cpi:3.2, ppi:2.0, rate:2.00, unemp:6.0, gdp:0.5},
+  CA:{cpi:3.2, ppi:3.0, rate:2.75, unemp:7.0, gdp:1.5},
+  RU:{cpi:5.3, ppi:6.0, rate:18.0, unemp:2.3, gdp:1.0},
+  IN:{cpi:3.93,ppi:2.5, rate:5.50, unemp:7.8, gdp:6.4},
+};
+function priceColor(v){return v>=4?"#f08a8a":v>=2.5?"#e3c84e":"#5cd98a";}
+
+// ---- 米国 主要指標 発表（最新公表値）----
+const US_RELEASES = [
+  {name:"雇用統計（ADP民間雇用）", val:"+12.2万人", note:"前回+10.5万人 ／ 失業率 4.5%", month:"2026/5"},
+  {name:"PCEデフレーター（コア・前年比）", val:"3.4%", note:"前回3.3% ／ FRB目標2%を上回る、月+0.3%", month:"2026/5"},
+  {name:"小売売上高（前月比）", val:"+0.2%※", note:"概算（高インフルで実質は弱め）", month:"2026/5"},
+  {name:"ISM製造業PMI", val:"54.0", note:"前回52.7 ／ 好不況分岐50超で拡大", month:"2026/5"},
+  {name:"ISM非製造業PMI（サービス）", val:"54.5", note:"前回53.6 ／ 3か月ぶり強さ", month:"2026/5"},
+  {name:"住宅着工件数（年率）", val:"117.7万件", note:"前月比 −15.4% ／ 前年比 −8.7%（集合住宅が急減）", month:"2026/5"},
+  {name:"貿易収支（モノ）", val:"−1,058億ドル", note:"前月 −830億ドル ／ 赤字拡大", month:"2026/5"},
+  {name:"財政収支（FY26累計）", val:"−1.2兆ドル", note:"通年見通し −1.9兆ドル（対GDP 5.8%）", month:"2026/5"},
+  {name:"ミシガン大 消費者信頼感", val:"49.5", note:"前月44.8（過去最低圏）から改善も低水準", month:"2026/6"},
+  {name:"JOLTS 求人件数", val:"760万件", note:"前回比 増加 ／ 労働需要は底堅い", month:"2026/4"},
+];
+// ---- 米国 注目6指標 直近12ヶ月（2025/6〜2026/5）----
+const US6M_MONTHS = ["6月'25","7月","8月","9月","10月","11月","12月","1月'26","2月","3月","4月","5月"];
+const US6M = [
+  {key:"jobs", name:"雇用統計", en:"Employment Situation (Nonfarm Payrolls)",
+   org:"米労働省 労働統計局(BLS)／毎月第1金曜", type:"line", unit:"NFP増減(千人)",
+   data:[80,70,22,40,30,60,50,90,100,130,115,172], latest:"+17.2万人 ／ 失業率4.3%",
+   desc:"非農業部門で働く人の増減（NFP）・失業率・平均時給をまとめた月次レポート。景気と労働市場の体温計で、FRBの金融政策と市場が最も注目する指標。",
+   yoy:"失業率は5月4.3%（前年同月 約4.0%→悪化）。2025年夏に雇用増が鈍化し、2026年にかけ持ち直し。一部の月は概算。"},
+  {key:"cpi", name:"CPI（消費者物価指数）", en:"Consumer Price Index",
+   org:"米労働省 労働統計局(BLS)／毎月中旬", type:"line", unit:"前年同月比(%)",
+   data:[2.9,2.9,3.1,3.0,2.9,2.8,2.7,2.4,2.5,2.8,3.8,4.2], latest:"4.2%",
+   desc:"消費者が買う商品・サービスの価格変動を測る代表的なインフレ指標。発表値はそのまま「前年同月比」。食品・エネルギーを除く『コアCPI』も重視。",
+   yoy:"グラフ自体が前年同月比。2025年は3%前後で推移、原油高で26年4・5月に急騰し5月は4.2%と2023年以来の高水準。一部の月は概算。"},
+  {key:"pce", name:"PCE（個人消費支出物価）", en:"PCE Price Index (Core)",
+   org:"米商務省 経済分析局(BEA)／毎月下旬", type:"line", unit:"コア前年同月比(%)",
+   data:[2.7,2.8,2.9,2.8,2.8,2.8,2.8,2.9,3.0,3.2,3.3,3.4], latest:"3.4%（コア）",
+   desc:"個人消費全体の価格動向を測るインフレ指標で、FRBが政策目標(2%)の基準として最重視する。グラフは食品・エネルギー除く『コアPCE』の前年同月比。",
+   yoy:"前年同月比。2025年は2.8%前後で粘着、26年入り後に再上昇し5月3.4%は2023年10月以来の高さ。一部の月は概算。"},
+  {key:"retail", name:"小売売上高", en:"Retail Sales",
+   org:"米商務省 センサス局／毎月中旬", type:"line", unit:"前年同月比(%)",
+   data:[3.5,3.6,3.4,3.7,3.6,4.0,3.8,3.1,3.5,4.5,5.0,6.9], latest:"+6.9%",
+   desc:"小売店・飲食店の売上合計。米GDPの約7割を占める個人消費の強さを示す。グラフは前年同月比。",
+   yoy:"前年同月比。2025年は3〜4%で安定、26年は物価高もあり加速。5月+6.9%は実質ベースでは割り引いて見る必要。一部の月は概算。"},
+  {key:"ism", name:"ISM非製造業PMI", en:"ISM Services PMI",
+   org:"全米供給管理協会(ISM)／毎月第3営業日頃", type:"line", unit:"指数(50=分岐)",
+   data:[51.0,51.5,52.0,50.5,52.0,52.6,53.0,53.5,56.1,54.0,53.6,54.5], latest:"54.5",
+   desc:"サービス業の購買担当者アンケートに基づく景況感指数。50超で拡大・50未満で縮小。米経済の大半を占めるサービス業の勢いを映す。",
+   yoy:"水準を見る指標（前年比ではない）。12か月連続で50超＝拡大が継続。一部の月は概算。"},
+  {key:"ffr", name:"政策金利（FFレート）", en:"Federal Funds Rate (Target)",
+   org:"米連邦準備制度(FRB/FOMC)／年8回の会合", type:"line", unit:"誘導目標 中央値(%)",
+   data:[4.38,4.38,4.38,4.13,3.88,3.88,3.63,3.63,3.63,3.63,3.63,3.63], latest:"3.50–3.75%（据え置き）",
+   desc:"FRBが決める政策金利の誘導目標レンジ。景気・物価に応じて引上げ/引下げし、住宅ローンや預金など全ての金利の基準となる。グラフはレンジの中央値。",
+   yoy:"2025年9月から3回連続で利下げし12月に3.50–3.75%へ。2026年はインフレ高止まりで据え置き継続。"},
+];
+function buildUS6M(){
+  const wrap=document.getElementById("us6m");
+  US6M.forEach(s=>{
+    const card=document.createElement("div");
+    card.className="card";
+    card.innerHTML=`<h3>${s.name}</h3>
+      <div class="tag">${s.en}<br>${s.org}</div>
+      <p style="margin-bottom:8px">${s.desc}</p>
+      <div style="position:relative;height:150px"><canvas id="c6_${s.key}"></canvas></div>
+      <p style="margin-top:8px;font-size:12px;color:var(--muted)">
+        <b style="color:var(--accent)">直近(5月): ${s.latest}</b><br>${s.yoy}</p>`;
+    wrap.appendChild(card);
+  });
+  US6M.forEach(s=>{
+    const ctx=document.getElementById("c6_"+s.key);
+    const ds=[{label:s.unit,data:s.data,borderColor:"#58a6ff",backgroundColor:"#58a6ff",
+      tension:.25,borderWidth:2,pointRadius:3,fill:false}];
+    if(s.key==="ism") ds.push({label:"分岐(50)",data:[50,50,50,50,50,50],
+      borderColor:"#8b949e",borderDash:[5,4],borderWidth:1,pointRadius:0,type:"line"});
+    new Chart(ctx,{type:s.type,data:{labels:US6M_MONTHS,datasets:ds},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},
+          tooltip:{callbacks:{label:c=>` ${c.parsed.y}${s.unit.includes("%")?"%":""}`}}},
+        scales:{x:{grid:{color:grid},ticks:{color:tick,font:{size:10}}},
+          y:{grid:{color:grid},ticks:{color:tick,font:{size:10}}}}}});
+  });
+}
+
+// ---- 主要通貨 過去30年（年平均概算, 1996〜2026）＋直近スポット ----
+const FX_YEARS = Array.from({length:31},(_,i)=>1996+i);
+const FX = [
+  {key:"usdjpy", name:"USD/JPY", sub:"米ドル/円", spot:"161.0",
+   data:[109,121,131,114,108,122,125,116,108,110,116,118,103,94,88,80,80,98,106,121,109,112,110,109,107,110,131,140,151,155,161],
+   note:"円は2011年の約76円から大幅安。日米金利差で2022年以降に急落し、2026年は160円超の歴史的円安水準。"},
+  {key:"dxy", name:"DXY", sub:"ドル指数", spot:"101.3",
+   data:[87,96,99,98,109,116,107,93,86,90,86,78,80,78,81,76,80,81,86,96,96,92,94,97,96,92,104,103,104,104,101.3],
+   note:"主要6通貨に対するドルの総合的な強さ。2001年と2022年に高値、2026年は101前後で推移。"},
+  {key:"eurusd", name:"EUR/USD", sub:"ユーロ/米ドル", spot:"1.143",
+   data:[null,null,null,1.066,0.924,0.896,0.946,1.131,1.244,1.244,1.256,1.371,1.471,1.393,1.327,1.392,1.286,1.328,1.329,1.110,1.107,1.130,1.181,1.119,1.142,1.183,1.053,1.082,1.082,1.08,1.143],
+   note:"2008年に約1.47のピーク。2022年に一時パリティ(1.00)割れ、2026年は1.14へ回復。1999年〜。"},
+  {key:"eurjpy", name:"EUR/JPY", sub:"ユーロ/円", spot:"184.0",
+   data:[null,null,null,121,99,109,118,131,135,137,146,161,152,130,116,111,103,130,140,134,120,126,130,122,122,130,138,152,163,168,184],
+   note:"ユーロ高・円安が重なり、2026年は約184円と過去最高圏。1999年〜。"},
+  {key:"audjpy", name:"AUD/JPY", sub:"豪ドル/円", spot:"106.0",
+   data:[85,90,82,73,62,63,68,75,80,84,87,99,87,74,81,82,83,95,96,91,81,86,82,76,74,83,91,95,100,102,106],
+   note:"資源価格とリスク選好に連動する『リスク通貨』。2026年は約106円と高水準。"},
+  {key:"usdcnh", name:"USD/CNH", sub:"米ドル/オフショア人民元", spot:"7.05",
+   data:[8.31,8.29,8.28,8.28,8.28,8.28,8.28,8.28,8.28,8.19,7.97,7.61,6.95,6.83,6.77,6.46,6.31,6.15,6.16,6.28,6.64,6.76,6.62,6.91,6.90,6.45,6.73,7.08,7.20,7.25,7.05],
+   note:"2005年の為替改革まで8.28で固定。以降は管理変動。2026年は7.0前後。2010年以前はCNYで代用。"},
+];
+function buildFX(){
+  const wrap=document.getElementById("fx");
+  FX.forEach(f=>{
+    const card=document.createElement("div");
+    card.className="card";
+    card.innerHTML=`<h3>${f.name} <span style="font-size:12px;color:var(--muted)">${f.sub}</span></h3>
+      <div class="tag">直近スポット(2026/6): <b style="color:var(--accent)">${f.spot}</b></div>
+      <div style="position:relative;height:160px"><canvas id="fx_${f.key}"></canvas></div>
+      <p style="margin-top:8px;font-size:12px;color:var(--muted)">${f.note}</p>`;
+    wrap.appendChild(card);
+  });
+  FX.forEach(f=>{
+    const ctx=document.getElementById("fx_"+f.key);
+    new Chart(ctx,{type:"line",data:{labels:FX_YEARS,datasets:[{
+      label:f.name, data:f.data, borderColor:"#58a6ff", backgroundColor:"#58a6ff",
+      tension:.2, borderWidth:2, pointRadius:0, pointHoverRadius:4, spanGaps:false}]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.parsed.y}`}}},
+        scales:{x:{grid:{color:grid},ticks:{color:tick,font:{size:9},maxTicksLimit:7,autoSkip:true}},
+          y:{grid:{color:grid},ticks:{color:tick,font:{size:9}}}}}});
+  });
+}
+
+// ---- 投機筋の円ショート（CFTC建玉, 円換算 億円）直近6ヶ月 ----
+const JPYSHORT_MONTHS = ["1月'26","2月","3月","4月","5月","6月"];
+// 非商業の差し引き建玉(枚)。プラス=円買い越し, マイナス=円売り越し
+const JPYSHORT_CONTRACTS = [21000,-10000,-30000,-45000,-60000,-85000];
+const JPY_PER_CONTRACT = 12500000; // 1枚=1,250万円
+function buildJpyShort(){
+  const okuYen = JPYSHORT_CONTRACTS.map(c=>c*JPY_PER_CONTRACT/1e8); // 億円
+  const ctx=document.getElementById("jpyShort");
+  new Chart(ctx,{type:"line",data:{labels:JPYSHORT_MONTHS,datasets:[
+    {label:"差し引き建玉(億円)", data:okuYen,
+     borderColor:"#f0883e", backgroundColor:"rgba(240,136,62,.15)",
+     tension:.25, borderWidth:2, pointRadius:4, pointHoverRadius:6, fill:true},
+    {label:"中立(0)", data:okuYen.map(()=>0),
+     borderColor:"#8b949e", borderDash:[5,4], borderWidth:1, pointRadius:0}
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>{
+        if(c.datasetIndex!==0) return null;
+        const oku=c.parsed.y, ct=JPYSHORT_CONTRACTS[c.dataIndex];
+        const dir=oku<0?"円売り越し":"円買い越し";
+        return ` ${dir} ${Math.abs(oku).toLocaleString()}億円（${Math.abs(ct).toLocaleString()}枚）`;
+      }}}},
+    scales:{x:{grid:{color:grid},ticks:{color:tick}},
+      y:{grid:{color:grid},ticks:{color:tick,callback:v=>v.toLocaleString()+"億円"},
+         title:{display:true,text:"円換算（億円） 上=買い越し / 下=売り越し",color:tick}}}}});
+  document.getElementById("jpyShortNote").innerHTML=
+    "2026年初は小幅の<b style='color:#5cd98a'>円買い越し（約+2,600億円）</b>だったが、日米金利差の拡大とUSD/JPYの160円超で円売りが加速。"+
+    "6月は約<b style='color:#f08a8a'>1兆円（▲10,625億円）の売り越し</b>とショートが積み上がり、急激な巻き戻し（ショートスクイーズ）や為替介入への警戒が高まっている。";
+}
+
+function buildUS(){
+  const t=document.getElementById("usTable");
+  let h=`<thead><tr><th>指標</th><th>直近値</th><th>前回・コメント</th><th>発表月</th></tr></thead><tbody>`;
+  US_RELEASES.forEach(r=>{
+    h+=`<tr><td>${r.name}</td><td><b>${r.val}</b></td>`+
+       `<td style="text-align:left;color:var(--muted)">${r.note}</td>`+
+       `<td>${r.month}</td></tr>`;
+  });
+  t.innerHTML=h+"</tbody>";
+}
+function buildIndicators(){
+  const t=document.getElementById("indTable");
+  let h=`<thead><tr><th>国</th><th>CPI 前年比</th><th>PPI 前年比</th>`+
+        `<th>政策金利</th><th>失業率</th><th>GDP成長率'26</th></tr></thead><tbody>`;
+  COUNTRIES.forEach(c=>{
+    const d=INDICATORS[c.id];
+    h+=`<tr><td><span class="flag">${c.flag}</span>${c.name}</td>`+
+       `<td style="color:${priceColor(d.cpi)}">${d.cpi.toFixed(1)}%</td>`+
+       `<td style="color:${priceColor(d.ppi)}">${d.ppi.toFixed(1)}%</td>`+
+       `<td>${d.rate.toFixed(2)}%</td>`+
+       `<td>${d.unemp.toFixed(1)}%</td>`+
+       `<td>${d.gdp.toFixed(1)}%</td></tr>`;
+  });
+  t.innerHTML=h+"</tbody>";
+}
+
+// ---- 状態 ----
+let metric = "gdp";
+const active = {}; COUNTRIES.forEach(c=>active[c.id]=true);
+const cmap = {}; COUNTRIES.forEach(c=>cmap[c.id]=c);
+
+// 指標の時系列を取得
+//  gdp           : 名目GDP（兆USD）
+//  exp / debt    : 対GDP%×GDP で実額化（兆USD）
+//  ccy==="jpy"   : ドル円で円換算（兆円）
+function series(mk,id){
+  let a;
+  if(mk==="gdp")       a=DATA.gdp[id].slice();
+  else if(mk==="exp")  a=DATA.gdp[id].map((g,i)=>g*DATA.exp[id][i]/100);
+  else if(mk==="debt") a=DATA.gdp[id].map((g,i)=>g*DATA.debt[id][i]/100);
+  else                 a=DATA[mk][id];
+  if(MONEY.includes(mk) && ccy==="jpy") a=a.map(v=>v*JPY_RATE);
+  return a;
+}
+function unitOf(mk){
+  if(MONEY.includes(mk) || METRICS[mk].money) return ccy==="jpy" ? "兆円" : "兆USD";
+  return METRICS[mk].unit;
+}
+// スナップショット指標の値（必要なら円換算、未対象はnull）
+function snapVal(mk,id){
+  let v=DATA[METRICS[mk].src][id];
+  if(v==null) return null;
+  if(METRICS[mk].money && ccy==="jpy") v=v*JPY_RATE;
+  return v;
+}
+// 金額フォーマッタ（兆単位）
+function fmtMoney(v){
+  return ccy==="jpy" ? Math.round(v).toLocaleString()+"兆円" : v.toFixed(2)+"兆$";
+}
+
+// ---- タブ ----
+const tabsEl = document.getElementById("tabs");
+Object.keys(METRICS).forEach(k=>{
+  const b=document.createElement("button");
+  b.className="tab"+(k===metric?" active":"");
+  b.textContent=METRICS[k].label;
+  b.onclick=()=>{metric=k;render();};
+  b.dataset.k=k;
+  tabsEl.appendChild(b);
+});
+
+// ---- 凡例（国トグル）----
+const legendEl=document.getElementById("legend");
+function buildLegend(){
+  legendEl.innerHTML="";
+  COUNTRIES.forEach(c=>{
+    const el=document.createElement("div");
+    el.className="cbtn"+(active[c.id]?"":" off");
+    el.innerHTML=`<span class="dot" style="background:${c.color}"></span>${c.flag} ${c.name}`;
+    el.onclick=()=>{active[c.id]=!active[c.id];render();};
+    legendEl.appendChild(el);
+  });
+}
+
+// ---- チャート ----
+let chart;
+function render(){
+  // タブ表示
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.k===metric));
+  document.getElementById("metricDesc").textContent=METRICS[metric].desc;
+  buildLegend();
+  const m=METRICS[metric];
+  // 通貨トグルはGDPのときだけ表示
+  const ccyEl=document.getElementById("ccyToggle");
+  ccyEl.style.display = (MONEY.includes(metric) || m.money) ? "inline" : "none";
+  document.getElementById("ccyJpy").className = ccy==="jpy" ? "act" : "";
+  document.getElementById("ccyUsd").className = ccy==="usd" ? "act" : "";
+  if(chart) chart.destroy();
+  const ctx=document.getElementById("chart");
+
+  if(m.snapshot){
+    const cs=COUNTRIES.filter(c=>active[c.id] && snapVal(metric,c.id)!=null);
+    chart=new Chart(ctx,{type:"bar",data:{
+      labels:cs.map(c=>c.flag+" "+c.name),
+      datasets:[{label:m.label+"（"+unitOf(metric)+"）",
+        data:cs.map(c=>snapVal(metric,c.id)),
+        backgroundColor:cs.map(c=>c.color)}]
+    },options:barOpts(m)});
+  }else{
+    chart=new Chart(ctx,{type:"line",data:{
+      labels:YEARS,
+      datasets:COUNTRIES.filter(c=>active[c.id]).map(c=>({
+        label:c.name, data:series(metric,c.id),
+        pctData: m.pct ? DATA[m.pct][c.id] : null,
+        borderColor:c.color, backgroundColor:c.color,
+        tension:.25, borderWidth:2, pointRadius:2, pointHoverRadius:5
+      }))
+    },options:lineOpts(m)});
+  }
+  buildTable();
+}
+
+const grid="#30363d", tick="#8b949e";
+function lineOpts(m){return{responsive:true,maintainAspectRatio:false,
+  interaction:{mode:"index",intersect:false},
+  plugins:{legend:{display:false},
+    tooltip:{callbacks:{label:c=>{
+      let s=` ${c.dataset.label}: ${m.fmt(c.parsed.y)}`;
+      if(c.dataset.pctData) s+=`（対GDP ${c.dataset.pctData[c.dataIndex]}%）`;
+      return s;
+    }}}},
+  scales:{x:{grid:{color:grid},ticks:{color:tick}},
+    y:{grid:{color:grid},ticks:{color:tick,callback:v=>m.fmt(v)},
+       title:{display:true,text:unitOf(metric),color:tick}}}};}
+function barOpts(m){return{responsive:true,maintainAspectRatio:false,indexAxis:"y",
+  plugins:{legend:{display:false},
+    tooltip:{callbacks:{label:c=>` ${m.fmt(c.parsed.x)}`}}},
+  scales:{x:{grid:{color:grid},ticks:{color:tick,callback:v=>m.fmt(v)},
+       title:{display:true,text:m.unit,color:tick}},
+    y:{grid:{color:grid},ticks:{color:tick}}}};}
+
+// ---- データ表 ----
+function buildTable(){
+  const t=document.getElementById("dataTable");
+  const m=METRICS[metric];
+  if(m.snapshot){
+    let h="<thead><tr><th>国</th><th>"+m.label+"（"+unitOf(metric)+"）</th></tr></thead><tbody>";
+    COUNTRIES.slice().sort((a,b)=>(snapVal(metric,b.id)??-1)-(snapVal(metric,a.id)??-1)).forEach(c=>{
+      const v=snapVal(metric,c.id);
+      h+=`<tr><td><span class="flag">${c.flag}</span>${c.name}</td><td>${v==null?"—（発行国）":m.fmt(v)}</td></tr>`;
+    });
+    t.innerHTML=h+"</tbody>";return;
+  }
+  const cols=[2015,2020,2023,2024,2025];
+  let h="<thead><tr><th>国</th>"+cols.map(y=>`<th>${y}</th>`).join("")+"<th>10年変化</th></tr></thead><tbody>";
+  COUNTRIES.forEach(c=>{
+    const arr=series(metric,c.id);
+    const first=arr[0], last=arr[arr.length-1];
+    const diff=last-first;
+    const sign=diff>=0?"+":"";
+    const col=diff>=0?"#5cd98a":"#f08a8a";
+    h+=`<tr><td><span class="flag">${c.flag}</span>${c.name}</td>`+
+       cols.map(y=>`<td>${m.fmt(arr[YEARS.indexOf(y)])}</td>`).join("")+
+       `<td style="color:${col}">${sign}${m.fmt(diff)}</td></tr>`;
+  });
+  t.innerHTML=h+"</tbody>";
+}
+
+// ---- 見通しカード ----
+function buildOutlook(){
+  const o=document.getElementById("outlook");
+  COUNTRIES.forEach(c=>{
+    const d=OUTLOOK[c.id];
+    const badges=d.badges.map(b=>`<span class="badge ${b[0]}">${b[1]}</span>`).join("");
+    const el=document.createElement("div");
+    el.className="card";
+    el.innerHTML=`<h3>${c.flag} ${c.name}</h3><div class="tag">${d.tag}</div>
+      <div>${badges}</div><p>${d.text}</p>`;
+    o.appendChild(el);
+  });
+}
+
+// ---- クイック操作 ----
+document.getElementById("allOn").onclick=()=>{COUNTRIES.forEach(c=>active[c.id]=true);render();};
+document.getElementById("allOff").onclick=()=>{COUNTRIES.forEach(c=>active[c.id]=false);render();};
+document.getElementById("g7Only").onclick=()=>{COUNTRIES.forEach(c=>active[c.id]=G7.includes(c.id));render();};
+document.getElementById("bricsOnly").onclick=()=>{COUNTRIES.forEach(c=>active[c.id]=["CN","RU","IN"].includes(c.id));render();};
+document.getElementById("ccyJpy").onclick=()=>{ccy="jpy";render();};
+document.getElementById("ccyUsd").onclick=()=>{ccy="usd";render();};
+
+buildOutlook();
+buildIndicators();
+buildUS();
+buildUS6M();
+buildFX();
+buildJpyShort();
+render();
+</script>
+</body>
+</html>
